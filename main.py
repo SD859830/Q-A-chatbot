@@ -68,13 +68,16 @@ if "chunks" not in st.session_state:
 if "chunk_embeddings" not in st.session_state:
     st.session_state.chunk_embeddings = []
 
+if "last_question" not in st.session_state:
+    st.session_state.last_question = ""
+
 # Load models (cached)
 @st.cache_resource
 def load_models():
     qa_pipeline = pipeline(
-        "text2text-generation",
-        model="google/flan-t5-xl",
-        tokenizer="google/flan-t5-xl",
+        "text-generation",
+        model="google/flan-t5-base",
+        tokenizer="google/flan-t5-base",
     )
     sentence_embedder = SentenceTransformer('all-MiniLM-L6-v2')
     return qa_pipeline, sentence_embedder
@@ -147,8 +150,8 @@ if st.session_state.document_loaded:
     with col2:
         ask_button = st.button("Ask", type="primary")
     
-    # Process question
-    if (question and ask_button) or (question and st.session_state.get("last_question") != question):
+    # Process question - only when Ask button is clicked
+    if question and ask_button and question != st.session_state.last_question:
         st.session_state.last_question = question
         
         with st.spinner("🤔 Thinking..."):
@@ -196,7 +199,10 @@ if st.session_state.document_loaded:
         # Clear history button
         if st.button("🗑️ Clear Chat History"):
             st.session_state.chat_history = []
-            st.rerun()
+            if hasattr(st, "rerun"):
+                st.rerun()
+            elif hasattr(st, "experimental_rerun"):
+                st.experimental_rerun()
 
 else:
     st.info("👆 Please upload a document to start asking questions!")
